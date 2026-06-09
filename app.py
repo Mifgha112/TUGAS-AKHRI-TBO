@@ -1,49 +1,67 @@
 import streamlit as st
+import google.generativeai as genai
 from datetime import date
 
-# ==========================
+# ==================================================
 # KONFIGURASI HALAMAN
-# ==========================
+# ==================================================
 st.set_page_config(
     page_title="KreatifHub",
     page_icon="🎨",
-    layout="centered"
+    layout="wide"
 )
 
-# ==========================
+# ==================================================
+# GEMINI AI
+# ==================================================
+try:
+    GEMINI_API_KEY = st.secrets["GEMINI_API_KEY"]
+
+    genai.configure(api_key=GEMINI_API_KEY)
+
+    model = genai.GenerativeModel(
+        "gemini-2.5-flash"
+    )
+
+except Exception as e:
+    st.error(
+        "API Key Gemini tidak ditemukan pada secrets.toml"
+    )
+    st.stop()
+
+# ==================================================
 # HEADER
-# ==========================
-st.title("🎨 KreatifHub: Asisten Freelancer Kreatif")
+# ==================================================
+st.title("🎨 KreatifHub")
+st.subheader("Asisten Freelancer Kreatif Berbasis AI")
 
-st.write("""
-Aplikasi sederhana untuk membantu pelaku industri kreatif dalam:
+st.markdown("""
+KreatifHub membantu freelancer untuk:
 
-✅ Menghitung estimasi biaya proyek
+✅ Menghitung biaya proyek
 
-✅ Menyusun Creative Brief
+✅ Membuat Creative Brief
 
-✅ Konsultasi freelance melalui chatbot
+✅ Konsultasi dengan AI
+
+✅ Mendapatkan saran profesional
 """)
 
-# ==========================
+# ==================================================
 # TABS
-# ==========================
+# ==================================================
 tab1, tab2, tab3 = st.tabs([
-    "💰 Kalkulator Biaya Proyek",
-    "📝 Generator Creative Brief",
-    "🤖 Freelancer Assistant"
+    "💰 Kalkulator Biaya",
+    "📝 Creative Brief",
+    "🤖 AI Assistant"
 ])
 
-# ====================================================
-# TAB 1 : KALKULATOR BIAYA
-# ====================================================
+# ==================================================
+# TAB 1
+# ==================================================
 with tab1:
 
     st.header("💰 Kalkulator Estimasi Biaya")
-
-    st.write(
-        "Gunakan alat ini untuk menentukan harga layanan yang akan diberikan kepada klien."
-    )
 
     col1, col2 = st.columns(2)
 
@@ -61,7 +79,7 @@ with tab1:
         )
 
         tarif_per_jam = st.number_input(
-            "Tarif Dasar per Jam (Rp)",
+            "Tarif Per Jam (Rp)",
             min_value=10000,
             value=100000,
             step=10000
@@ -70,208 +88,175 @@ with tab1:
     with col2:
 
         jam_kerja = st.number_input(
-            "Estimasi Waktu Pengerjaan (Jam)",
+            "Estimasi Jam Kerja",
             min_value=1,
-            value=15,
-            step=1
+            value=15
         )
 
         kompleksitas = st.selectbox(
-            "Tingkat Kompleksitas",
+            "Kompleksitas",
             [
-                "Rendah (x1.0)",
-                "Sedang (x1.2)",
-                "Tinggi (x1.5)"
+                "Rendah",
+                "Sedang",
+                "Tinggi"
             ]
         )
 
-    st.markdown("---")
-
-    st.subheader("Ketentuan Revisi")
-
     revisi = st.slider(
         "Jumlah Revisi Gratis",
-        min_value=0,
-        max_value=5,
-        value=2
+        0,
+        5,
+        2
     )
 
     biaya_revisi = st.number_input(
-        "Biaya Revisi Tambahan (Rp)",
+        "Biaya Revisi Tambahan",
         min_value=0,
-        value=75000,
-        step=10000
+        value=75000
     )
 
-    if st.button("Hitung Estimasi Biaya", type="primary"):
+    if st.button("Hitung Biaya"):
 
-        pengali = {
-            "Rendah (x1.0)": 1.0,
-            "Sedang (x1.2)": 1.2,
-            "Tinggi (x1.5)": 1.5
+        faktor = {
+            "Rendah": 1.0,
+            "Sedang": 1.2,
+            "Tinggi": 1.5
         }
 
-        biaya_dasar = tarif_per_jam * jam_kerja
-
-        total_biaya = biaya_dasar * pengali[kompleksitas]
+        total = (
+            tarif_per_jam *
+            jam_kerja *
+            faktor[kompleksitas]
+        )
 
         st.success(
-            f"### 💵 Estimasi Total Biaya: Rp {total_biaya:,.0f}"
+            f"Estimasi Biaya: Rp {total:,.0f}"
         )
 
-        st.info(
-            f"""
-### Detail Proyek
+        st.info(f"""
+Layanan : {layanan}
 
-**Layanan:** {layanan}
+Jam Kerja : {jam_kerja}
 
-**Tarif/Jam:** Rp {tarif_per_jam:,.0f}
+Kompleksitas : {kompleksitas}
 
-**Jam Kerja:** {jam_kerja} Jam
+Revisi Gratis : {revisi}
 
-**Kompleksitas:** {kompleksitas}
+Biaya Revisi Tambahan : Rp {biaya_revisi:,.0f}
+""")
 
-**Revisi Gratis:** {revisi} Kali
-
-**Biaya Revisi Tambahan:** Rp {biaya_revisi:,.0f}
-"""
-        )
-
-# ====================================================
-# TAB 2 : CREATIVE BRIEF
-# ====================================================
+# ==================================================
+# TAB 2
+# ==================================================
 with tab2:
 
     st.header("📝 Generator Creative Brief")
 
-    st.write(
-        "Susun panduan proyek agar visi Anda dan klien sejalan sejak awal."
-    )
-
     nama_klien = st.text_input(
-        "Nama Klien / Perusahaan"
+        "Nama Klien"
     )
 
     nama_proyek = st.text_input(
         "Nama Proyek"
     )
 
-    deskripsi_proyek = st.text_area(
-        "Latar Belakang & Tujuan Proyek",
-        height=120
+    deskripsi = st.text_area(
+        "Tujuan dan Deskripsi Proyek"
     )
 
-    target_audiens = st.text_area(
-        "Target Audiens",
-        placeholder="Usia, minat, demografi..."
+    target = st.text_area(
+        "Target Audiens"
     )
 
-    col3, col4 = st.columns(2)
+    gaya = st.text_input(
+        "Gaya Visual"
+    )
 
-    with col3:
+    deadline = st.date_input(
+        "Deadline",
+        date.today()
+    )
 
-        gaya_visual = st.text_input(
-            "Gaya Visual / Tone of Voice",
-            placeholder="Minimalis, Elegan, Ceria..."
-        )
-
-    with col4:
-
-        tenggat_waktu = st.date_input(
-            "Tenggat Waktu",
-            date.today()
-        )
-
-    if st.button("Buat Dokumen Brief"):
+    if st.button("Buat Brief"):
 
         if not nama_klien or not nama_proyek:
 
             st.warning(
-                "⚠️ Nama Klien dan Nama Proyek wajib diisi."
+                "Lengkapi data terlebih dahulu."
             )
 
         else:
 
-            dokumen_brief = f"""
-# CREATIVE BRIEF : {nama_proyek.upper()}
+            brief = f"""
+# CREATIVE BRIEF
 
-## INFORMASI UMUM
+Nama Klien:
+{nama_klien}
 
-Klien : {nama_klien}
+Nama Proyek:
+{nama_proyek}
 
-Deadline : {tenggat_waktu.strftime('%d %B %Y')}
+Deadline:
+{deadline}
 
--------------------------------------------------
+## Tujuan Proyek
+{deskripsi}
 
-## LATAR BELAKANG & TUJUAN
+## Target Audiens
+{target}
 
-{deskripsi_proyek}
-
--------------------------------------------------
-
-## TARGET AUDIENS
-
-{target_audiens}
-
--------------------------------------------------
-
-## GAYA VISUAL / TONE
-
-{gaya_visual}
-
--------------------------------------------------
-
-Dokumen ini dibuat sebagai panduan awal agar visi kreatif klien dan freelancer tetap selaras selama proses pengerjaan proyek.
+## Gaya Visual
+{gaya}
 """
 
-            st.markdown(dokumen_brief)
+            st.markdown(brief)
 
             st.download_button(
-                label="⬇️ Download Creative Brief",
-                data=dokumen_brief,
-                file_name=f"Creative_Brief_{nama_proyek.replace(' ','_')}.txt",
-                mime="text/plain"
+                "⬇ Download Brief",
+                brief,
+                file_name=f"{nama_proyek}.txt"
             )
 
-# ====================================================
-# TAB 3 : CHATBOT
-# ====================================================
+# ==================================================
+# TAB 3
+# ==================================================
 with tab3:
 
-    st.header("🤖 Freelancer Assistant")
+    st.header("🤖 AI Freelancer Assistant")
 
     st.write(
-        "Tanyakan seputar freelance, desain, branding, harga jasa, atau pengelolaan klien."
+        "Tanyakan apa saja seputar freelance, desain, branding, UI/UX, dan bisnis kreatif."
     )
 
     if "messages" not in st.session_state:
+
         st.session_state.messages = [
             {
                 "role": "assistant",
                 "content": """
 Halo 👋
 
-Saya Freelancer Assistant.
+Saya AI Freelancer Assistant.
 
-Saya dapat membantu Anda terkait:
-
-• Menentukan harga jasa
-• Menghadapi klien
-• Branding
-• Desain grafis
-• UI/UX
-• Freelancing
+Saya siap membantu Anda mengenai:
+- Freelancing
+- UI/UX
+- Branding
+- Desain Grafis
+- Portofolio
+- Penentuan Harga
+- Digital Marketing
 """
             }
         ]
 
-    for message in st.session_state.messages:
+    for msg in st.session_state.messages:
 
-        with st.chat_message(message["role"]):
-            st.markdown(message["content"])
+        with st.chat_message(msg["role"]):
+            st.markdown(msg["content"])
 
     prompt = st.chat_input(
-        "Tulis pertanyaan Anda..."
+        "Tulis pertanyaan..."
     )
 
     if prompt:
@@ -286,132 +271,64 @@ Saya dapat membantu Anda terkait:
         with st.chat_message("user"):
             st.markdown(prompt)
 
-        text = prompt.lower()
+        with st.spinner("Gemini sedang berpikir..."):
 
-        if "harga" in text:
+            try:
 
-            response = """
-### Menentukan Harga Freelance
+                response = model.generate_content(
+                    f"""
+Kamu adalah AI Freelancer Assistant profesional.
 
-Rumus sederhana:
+Tugasmu membantu pengguna mengenai:
 
-Harga = Tarif per Jam × Jam Kerja × Kompleksitas
+- Freelancing
+- UI/UX Design
+- Branding
+- Copywriting
+- Desain Grafis
+- Video Editing
+- Social Media
+- Portofolio
+- Manajemen Klien
+- Penentuan Harga Jasa
 
-Tambahkan biaya:
+Berikan jawaban yang:
+- Profesional
+- Mudah dipahami
+- Bahasa Indonesia
+- Ringkas namun lengkap
 
-• Revisi
-• Meeting
-• Lisensi
-• Aset Premium
-• Biaya Mendesak
+Pertanyaan pengguna:
+
+{prompt}
 """
+                )
 
-        elif "klien" in text:
+                jawaban = response.text
 
-            response = """
-### Tips Menghadapi Klien
+            except Exception as e:
 
-✅ Gunakan kontrak kerja
+                jawaban = f"""
+Terjadi kesalahan:
 
-✅ Tentukan revisi maksimal
-
-✅ Tetapkan deadline
-
-✅ Komunikasikan progress
-
-✅ Gunakan Creative Brief
-"""
-
-        elif "branding" in text:
-
-            response = """
-### Branding
-
-Branding mencakup:
-
-• Logo
-
-• Warna Brand
-
-• Tipografi
-
-• Identitas Visual
-
-• Cara Komunikasi
-
-Brand yang kuat lebih mudah dikenali pelanggan.
-"""
-
-        elif "desain" in text:
-
-            response = """
-### Tips Desain
-
-• Gunakan maksimal 2-3 font
-
-• Jaga konsistensi warna
-
-• Gunakan whitespace
-
-• Fokus pada pesan utama
-
-• Gunakan hierarki visual
-"""
-
-        elif "ui" in text or "ux" in text:
-
-            response = """
-### Tips UI/UX
-
-• Utamakan kemudahan pengguna
-
-• Gunakan navigasi sederhana
-
-• Pastikan responsif
-
-• Gunakan desain konsisten
-
-• Lakukan usability testing
-"""
-
-        elif "freelance" in text:
-
-            response = """
-### Tips Freelancer Pemula
-
-1. Bangun portofolio
-2. Tentukan niche
-3. Gunakan kontrak kerja
-4. Buat personal branding
-5. Minta testimonial klien
-"""
-
-        else:
-
-            response = f"""
-Saya menerima pertanyaan:
-
-"{prompt}"
-
-Saat ini chatbot masih berbasis rule-based.
-
-Anda dapat menambahkan OpenAI API atau Gemini API agar chatbot menjadi AI yang lebih pintar.
+{str(e)}
 """
 
         with st.chat_message("assistant"):
-            st.markdown(response)
+            st.markdown(jawaban)
 
         st.session_state.messages.append(
             {
                 "role": "assistant",
-                "content": response
+                "content": jawaban
             }
         )
 
-# ==========================
+# ==================================================
 # FOOTER
-# ==========================
+# ==================================================
 st.markdown("---")
+
 st.caption(
-    "🎨 KreatifHub | Freelancer Toolkit dengan Kalkulator Biaya, Creative Brief, dan Chatbot Assistant"
+    "KreatifHub v3.0 | Gemini AI Powered"
 )
